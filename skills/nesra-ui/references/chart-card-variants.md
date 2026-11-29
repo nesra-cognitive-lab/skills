@@ -171,6 +171,36 @@ const [hidden, setHidden] = useState<string[]>([]);
 
 Do not filter `series`, `barSeries`, or `data` yourself to hide a series: that rescales the axes, removes the series from the data table, and breaks `ComboChart`, which needs both `barSeries` and `lineSeries`.
 
+## Long legend labels (`truncate`)
+
+Since design-system-nesra PR #355 (`stag`) and #356 (`main`), not in npm 1.0.0; use the 2.x tarball built from a commit that has it. Nesra Scale C-S4 Compare products (`8500:343322`) draws the legend on one row: items 243 x 18px, a 12px marker, 6px to the label, 16px between items, the label cut with an ellipsis. A product name can be longer than 150 characters.
+
+- Use `ChartLegend truncate` when a label can be long (product, campaign, or shop names) and the legend must stay on one line. `truncate` is a boolean and defaults to `false`: without it a long label **wraps** onto more lines, and that is still right for short series names.
+- **Pass the full name as `label`.** Do not cut the string yourself and do not wrap the legend in your own Tooltip: the DS cuts with CSS, so the whole text stays in the DOM for screen readers and for the Tooltip.
+- A cut label opens its full name in a DS `Tooltip` on hover. The Tooltip opens **only while the label is actually cut**; a label that fits has no Tooltip and no tab stop.
+- Keyboard: with `onHiddenSeriesChange` every item is already a `button` (`aria-pressed`, one tab stop). Focusing it with the keyboard opens the Tooltip, and Enter or Space still toggles. Without `onHiddenSeriesChange`, a cut label becomes a tab stop on its own so the full name is reachable with Tab.
+- **The container sets the width.** Each item is at most as wide as the legend. In the default `flex-wrap` layout, a long label takes its own row. For equal columns pass a grid in `className`; `grid` replaces `flex` and the 16px column gap and 8px row gap stay:
+  - Compare pattern, four columns of at least 200px that fall to fewer columns on a narrow panel: `className="grid grid-cols-[repeat(auto-fill,minmax(max(200px,calc((100%-48px)/4)),1fr))]"`.
+  - Four fixed columns: `className="grid grid-cols-4"`.
+- The marker (12px) and `value` never shrink; only the label is cut.
+- `muted`, `faded` (a comparison period), `tone`, `marker`, `value`, `hiddenSeries`, `direction`, and `onHiddenSeriesChange` work with `truncate`.
+- Do not add `overflow-hidden`, a fixed `h-*`, or `data-slot` selectors to the legend to get this. Items are 18px tall by themselves.
+- Marketing: this replaces the app's interim `product-compare-legend.tsx` and `compare-legend-label.ts` (marketing #1615 / #1616). Delete both after the tarball is re-vendored and pass the full product names to `ChartLegend`.
+
+```tsx
+<ChartLegend
+  truncate
+  aria-label="Compared products"
+  className="grid grid-cols-[repeat(auto-fill,minmax(max(200px,calc((100%-48px)/4)),1fr))]"
+  items={products.map((product, index) => ({
+    key: product.id,
+    label: product.name, // the full name, even above 150 characters
+    color: `series-${index + 1}` as const,
+    faded: comparisonPeriod, // optional
+  }))}
+/>
+```
+
 ## Value tag on the active category
 
 Since design-system-nesra PR #328. `BarChart` and `ComboChart` take `activeValueTag={(point) => ReactNode}`: the Figma Lymo `_Chart value tag` (`15727:5191`) on the active category, as Nesra Scale Overview A4 (`7944:36722`) shows the hovered day's Total GMV.
