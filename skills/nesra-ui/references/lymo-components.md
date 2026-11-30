@@ -153,6 +153,7 @@ import { TruncatedText } from "@nesra/ui/truncated-text";
 | Account, search, or integrations in a dropdown | `DropdownMenu.AccountTrigger`, `DropdownMenu.AccountItem`, `DropdownMenu.Search`, `DropdownMenu.Footer` with `DropdownMenu.FooterButton` |
 | One choice, or checkboxes, in a dropdown | `DropdownMenu.RadioGroup` with `DropdownMenu.RadioItem` (`indicator="dot"` for the Figma green dot); `DropdownMenu.CheckboxItem` with `indicator="checkbox"` and `indeterminate` for a Select all; `DropdownMenu.SubTrigger checked` for a checked row that opens a submenu |
 | A modal over a slide-out (Figma Ads B3b, B-N12, C3b: the video preview over Video details) | `Dialog` opened from inside the `Sheet`, with `forceBackdrop` on `Dialog.Content`. Without it the slide-out is not dimmed. Details: [Dialog opened from a Sheet](#dialog-opened-from-a-sheet-or-another-dialog) |
+| A category or filter tab row drawn straight on the page, no track behind it (Nesra Scale Add product `8500:342438`) | `Tabs.Root variant="minimal" track={false}`. Details: [Tabs without the track, the square Avatar, and the Sheet footer](#tabs-without-the-track-the-square-avatar-and-the-sheet-footer) |
 | Notification types | `Toast` `type` `avatar`, `image`, `progress`, `ai` |
 | Page header styles | `PageHeader variant` (9 Figma styles) with `PageHeader.Banner`, `.Avatar`, `.Search`, `.Count` |
 | A date and time field | `DateTimeInput` |
@@ -201,6 +202,47 @@ What to expect, so you do not add code for it:
 - **Focus and scroll.** Focus is trapped in the dialog and returns to its trigger inside the Sheet when it closes. The page stays scroll-locked until the last overlay closes.
 - **Not changed.** `Dialog.Content` keeps its panel, radius, shadow, and `size`. Set the width with `size` or `className`. `forceBackdrop` has no effect on a dialog that is not nested, and `role="alertdialog"` is covered too.
 - **Without `forceBackdrop`** a nested dialog has no backdrop and the Sheet stays as it was. A dialog that is not nested always has one backdrop. Lymo Figma has no frame of a modal over another modal, and no frame of a modal over a mobile sidebar or mobile artifact panel (both render as a `Sheet`), so use `forceBackdrop` there only when the design shows the second overlay.
+
+## Tabs without the track, the square Avatar, and the Sheet footer
+
+Three details of the Nesra Scale Add product slide-out (Ads C4 `8500:342092`, sheet `8500:342434`) look different from the DS defaults. Lymo Design System (`y8zJxFQyQXq7Lwgzs8S0ei`) is the source of truth for the DS; Nesra Scale is the app. This section says which of the three the package now covers, and what to do about the other two.
+
+### Tabs: `track={false}` (available from the Nesra UI release that adds it)
+
+Figma `Horizontal tabs` (`15281:2056`) has four types: Button brand, Button gray, Underline, and Button minimal. Button minimal (`15281:2148` sm, `15281:2170` md) always draws a track: `bg-secondary_alt`, 1px `border-secondary`, 12px radius, tabs 2px apart. Nesra Scale does not use that container for the Add product category row. Its `Category` frame (`8500:342438`) is a 36px row with no fill and no border, holding `_Tab button base` Type=Button minimal pieces 4px apart. The current tab is a `bg-primary_alt` chip with 1px `border-primary`, 12px radius (`radius-xl`), and `shadow-xs`. The other tabs have no background.
+
+`Tabs.Root` takes `track?: boolean` (default `true`, only read by `variant="minimal"`) for that row:
+
+```tsx
+<Tabs.Root variant="minimal" size="sm" track={false} value={category} onValueChange={setCategory}>
+  <Tabs.MobileSelect aria-label="Product category" items={categoryLabels} />
+  <Tabs.List aria-label="Product category">
+    {categories.map((item) => (
+      <Tabs.Trigger key={item.value} value={item.value}>
+        <TruncatedText className="max-w-32">{item.label}</TruncatedText>
+      </Tabs.Trigger>
+    ))}
+  </Tabs.List>
+</Tabs.Root>
+```
+
+- **`track={false}` changes only three things.** No track (no background, border, or radius on the list), 4px between tabs (`gap-nesra-spacing-xs`) instead of 2px, and 4px of room around a horizontal or vertical list (`-m-1 p-1`, with `w-[calc(100%+8px)]` horizontally) so the scroll container does not clip the chip's `shadow-xs`. The negative margin gives the room back, so tabs sit where they would without it.
+- **Everything else is the same as `minimal`.** 36px (`sm`) or 44px (`md`) tabs, 10px side padding, Text sm Regular when inactive and Medium when current, the hover that changes only the text, the two-layer focus ring drawn inside the tab, the current chip that slides, `Tabs.MobileSelect` below 640px, and the keyboard model (Tab enters the list, arrows move focus, `Home` and `End` jump, Enter or Space selects). Dark follows the same semantic roles.
+- **Default stays the Figma container.** Without `track` (or with `track={true}`) a minimal list renders exactly as before. Use `track={false}` only for a row the design draws on the page without the container. `brand`, `gray`, and `line` ignore it.
+- **Long labels.** Put `TruncatedText` inside the trigger with a `max-w-*` (the app uses `max-w-32`). The full label shows in its tooltip. Do not clip with your own CSS.
+- **Lymo has no such type.** The Horizontal tabs set has no Track property, so `track={false}` is a Nesra Scale composition of Lymo's base pieces, not a Lymo type. Ask the designer to add the type to Lymo if more screens need it.
+
+### Avatar `shape="square"`: still 4px, no border
+
+`Avatar shape="square"` draws a 4px radius (`radius-xs`) with no border at every size. It exists for the 20px Brand logo of the Header Plane (see [Header Brand select](#header-brand-select-sizexs-and-the-square-brand-avatar)). Lymo has no square avatar: every Avatar variant (`15095:2300`, sizes xs 24 to 2xl 64) and Avatar profile photo (`15096:2366`) is a circle (radius 9999).
+
+The Add product product thumbnail (`8500:342449`) is not an Avatar in Nesra Scale. It is a plain 40px frame with a `radius-md` (8px) corner and a 1px `border-secondary` stroke. The package does not draw that today. Use `Avatar shape="square" size="md"` (4px, no border) and tell the designer about the difference. Do not fake the 8px corner and the border with `data-slot` selectors or by restyling the Avatar. A DS prop for it needs a decision first (Lymo draws no square Avatar), and this note is updated when it exists.
+
+### `Sheet.Footer`: 20px inline, 16px block, 12px gap
+
+`Sheet.Footer` is `mt-auto`, a 1px `border-secondary` top border, `px-nesra-spacing-2xl` (20px), `py-nesra-spacing-xl` (16px), a 12px (`gap-nesra-spacing-lg`) gap, and the actions at the end. That is Lymo `Slide out menu` (`15284:6559`) Desktop: the footer `Content` has 20px side padding, 16px block padding, and 12px between actions. With `Button size="md"` (38px) the footer is 71px tall: 1px border, 16px, 38px, 16px. Lymo's own footers use the 34px `sm` button, which makes them 66px (the border is drawn inside).
+
+Nesra Scale draws the Add product footer with 24px side padding (`spacing-3xl`), the same 16px block padding, a 12px gap, and 38px buttons, also 71px tall. The 20px against 24px difference is only in the side padding; the height is the same. The package keeps Lymo's 20px. `Sheet.Footer` takes `className`, and `cn` merges the `nesra-spacing-*` tokens, so `className="px-nesra-spacing-3xl"` replaces the 20px with 24px (checked: `cn("px-nesra-spacing-2xl", "px-nesra-spacing-3xl")` keeps only the 24px class). Use it only on a screen whose Nesra Scale frame draws 24px, and never with a `data-slot` selector. Whether the DS should offer 24px (a prop) or Lymo should change is a pending decision; this note is updated when it is made.
 
 ## Charts
 
