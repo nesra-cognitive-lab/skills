@@ -43,6 +43,8 @@ Figma `Select` (`15081:4239`) has six Types. Each maps to one component. The Sel
 | Search | `Combobox` with `label`, `help` (the Figma Help icon), and `Combobox.TriggerInput` `leading={<Search />}`, `shortcut="⌘K"`, and `showTrigger={false}`, then `Combobox.Content` with `Combobox.Empty` and `Combobox.List`. Items take `supportingText`. `⌘K` is display only: bind the key in the app and focus the input. Clear (×) replaces the Shortcut once a value is selected. A search box that only filters a page, such as the Filters bar or Page header search, stays an `InputGroup` (see the decisions table). Use `Combobox` when the field picks a value from a list. |
 | Tags | `MultiSelect valueDisplay="tags"` (`maxTags`, then `+N`), with `help` for the Help icon. It differs from Figma today: the raised Select trigger without a search icon, Tags without ×, search inside the menu, checkbox items, and Reset and Select all. Do not rebuild the Figma Tags field by hand; report the gap. |
 
+A value at the right end of a `Combobox` row (the GMV in the Nesra Scale product select) is `trailingText`, not `supportingText`: see [Combobox](combobox.md).
+
 `Combobox` and `MultiSelect` take `help` and `optional` like `Select`, so the label row matches Figma (Label, `*`, Help icon). With `leading`, `Combobox.TriggerInput` pads 12px on both sides at every Size, as in Figma Search. Without `leading` it keeps the field padding (12/16/16px). Do not add padding classes.
 
 Not built yet, so use the components as they are and report the gap: the Figma Tags field (× on each Tag, typing in the field, Backspace removes the last Tag) and the selected item's supporting text inside a filled Search input (the input shows and searches the label only).
