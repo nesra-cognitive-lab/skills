@@ -336,7 +336,7 @@ Docs pages name each Figma node and show every supported type with copyable code
 | `RadarChart` | `Radar chart` `15833:24173` | `variant` `"area"` (Single / Multi series by series count), `"dots"`; 5, 6, or 8 axes; `size` | Alternating ring bands, hollow vertex dots at the outer corners (Figma `Vertex`), 8px series dots. Figma axis names: Reach, Engagement, Conversion, AOV, Retention, Content, Reviews, Repeat buyers. |
 | `SankeyChart` | `Sankey diagram` `15899:27254` | `nodes`, `links`, `size` | Matches Figma; ribbons at `chart-flow-opacity`, 80% on hover. |
 | `WaterfallChart` | `Waterfall chart` `15891:27791` | `data` with `kind` `"total"`/`"change"`, `size`, `showStartLine` | Matches Figma; signed change labels. |
-| `FunnelChart` | `Funnel chart` `15894:27449` | `type` `"bars"`, `"columns"` (`highlightedStageId`), `"flow"`; `size` | Matches Figma, including `48,2K` and `65,6%` with the default locale. |
+| `FunnelChart` | `Funnel chart` `15894:27449` | `type` `"bars"`, `"columns"` (`highlightedStageId`), `"flow"`; `size`. For the Nesra Scale Affiliate "Conversion path" (columns): stage `header`, `valueLabel`, `level`, `selectable`; `selectedStageIds`, `cardHeight`, `showRates`. See [Funnel chart conversion path](#funnel-chart-conversion-path-affiliate). | Matches Figma, including `48,2K` and `65,6%` with the default locale. |
 
 ```tsx
 <PieChart title="GMV share by channel" summary="…" data={top5} size="md" centerValue="Rp 84M" centerLabel="Total GMV" showLabels />
@@ -348,6 +348,51 @@ Docs pages name each Figma node and show every supported type with copyable code
 ```
 
 Number format: every chart formats numbers in the `NesraI18nProvider` locale, `id-ID` without a provider, as in Figma: values `1.250.000`, percents `65,6%`, compact plot labels `48,2K` (K, M, B, T). Do not add `id-ID` formatters for that; pass a format prop only to add a unit or currency (`` formatValue={(v) => `Rp ${v.toLocaleString("id-ID")}`} ``). For English numbers: `<NesraI18nProvider locale="en-US">`. `useNesraLocale()` (from `@nesra/ui/i18n`) returns the locale. Dates keep their own `locale` props.
+
+## Funnel chart conversion path (Affiliate)
+
+Nesra Scale Affiliate draws a "Conversion path" on five pages: Overview, Performance Review, Affiliator Performance, Video Performance (A1 `8686:416722`, Comparison `8686:417632`), and Product Performance (B2 Activation `8690:985285`). It is `FunnelChart type="columns"` with a header and a checkbox in every column (design-system-nesra #363 to `stag`, #364 to `main`, ENG-1245, design DES-377). Lymo `Funnel chart` has neither, so they are opt-in props. A chart that passes none of them renders as before.
+
+| Figma draws | Prop |
+| --- | --- |
+| Text at the top of a column (`CTR 3,01%`, `Avg 9.166 / video`, `90,4% of promoting`) instead of the rate | `header` on the stage |
+| A 16px checkbox, 8px from the top and right of the column (`Selector`), picking the stages a trend chart plots | `selectedStageIds` + `onSelectedStageIdsChange` (controlled) or `defaultSelectedStageIds` |
+| A column with no checkbox (Product Performance B3 `8690:990130`) | `selectable: false` on the stage |
+| A unit under each value (`videos`, `views`, `clicks`, `orders`, `GMV`) | `valueLabel` on the stage |
+| Compact `19,0M`, `570K`, `Rp 672,1M` per column | `formatCompactValue(value, stage)` and `formatValue(value, stage)` |
+| Area heights that do not follow the numbers (views 19M beside videos 2.069) | `level` (0 to 1) on every stage |
+| No rate lines between columns | `showRates={false}` (also removes `Conversion` and `From previous` from the tooltip and the hidden table) |
+| A 226px card (252px plot) or 311px card (337px plot) | `cardHeight={226}` or `{311}` |
+
+```tsx
+<FunnelChart
+  type="columns"
+  title="Video conversion path"
+  summary="Videos to GMV, Nov 1 - 25, 2026."
+  cardHeight={226}
+  showRates={false}
+  formatCompactValue={(value, stage) => compact[stage.id](value)}
+  data={[
+    { id: "videos", label: "Total videos", value: 2069, valueLabel: "videos", level: 0.94, header: "740 creators" },
+    { id: "views", label: "Video views", value: 18_964_299, valueLabel: "views", level: 0.75, header: "Avg 9.166 / video" },
+    { id: "clicks", label: "Product clicks", value: 570_000, valueLabel: "clicks", level: 0.53, header: "CTR 3,01%" },
+    { id: "orders", label: "Orders", value: 17_400, valueLabel: "orders", level: 0.47, header: "CTOR 3,06%" },
+    { id: "gmv", label: "Video GMV", value: 672_100_000, valueLabel: "GMV", level: 0.43, header: "AOV Rp 38.571" },
+  ]}
+  selectedStageIds={plotted}
+  onSelectedStageIdsChange={setPlotted}
+/>
+```
+
+Rules:
+
+- The page computes every header (CTR, CTOR, AOV, averages, shares). The chart never derives them, because the stages count different things.
+- The checkbox is only a control. The page draws the selected stages in its trend chart and keeps `selectedStageIds` in the state that drives it. IDs that match no stage are ignored. Next IDs come back in funnel order.
+- The brand frame around "Video views" in Figma is the Lymo Hover state (2px ring, tooltip beside it), not a selected state. Do not use `highlightedStageId` for "plotted".
+- A column narrower than 160px (Comparison, 101.5px) moves the header 30px from the top, below the checkbox row, and starts the area 64px down. Keep headers short there (`9,2K / video`); they truncate at about 90px.
+- Checkbox name is `Plot {label} in the chart` (i18n key of `NesraI18nProvider`). Tab reaches each checkbox; arrow keys explore stages only while the plot has focus.
+- Not drawn: the loading skeleton of Figma A-N1 (it would change the default loading output).
+- Docs: Components › Charts › Funnel Chart › Conversion path (complete copyable example). Storybook: `Affiliate · …` stories under Funnel Chart, Light and Dark.
 
 ## Product Potential Map (Quadrant)
 
