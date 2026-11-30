@@ -59,7 +59,7 @@ Source: Figma Lymo `_Chart header` (`15769:7276`), Top row (`15769:7277`). Spaci
 The top row of `ChartCard.Header` is a wrapping row. The **title group** (`icon`, `title`, `info`, `subtitle`) is at the start and the **controls** (`tabs`, then `actions`, as one group) are at the end.
 
 - **They share the title row only while they fit.** Then the controls sit at the right edge, top aligned with the title group. The title group ends with 16px of padding and the row has no column gap, so the space between the text and the controls is 16px or more.
-- **When they do not fit, the controls move under the title group.** The whole controls group starts a new line, 12px below the title group, at the left edge. This is the Lymo behavior ("on a narrow card the tabs and actions move under the title"), not a bug. There is no prop to keep them on the title row.
+- **When they do not fit, the controls move under the title group.** The whole controls group starts a new line, 12px below the title group, at the left edge. This is the Lymo behavior ("on a narrow card the tabs and actions move under the title"), not a bug. For a small `actions` control on a card with a long title, set `pinActions` (see [Keep the actions at the top right](#keep-the-actions-at-the-top-right-pinactions)); nothing else keeps controls on the title row.
 - **They fit when** the title group width + 16px + the controls width is at most the header width. The header is the card width minus 42px (20px padding and a 1px border on each side).
 - **Control sizes (Nesra Scale `Chart controls`, `7772:71517`, as A4 and P11 draw them): 271 x 28px in Figma, about 268px in the DS.** Use `ButtonGroup size="xs"` for the period (Lymo Button group Size Tiny: 26px items in a 28px container, Text xs Medium, 10px item padding; Day, Week, Month, and Year are about 198px in the DS, 201px in Figma) + 8px + the `SegmentedControl` Bar/Line switch (62 x 28px: 2px padding, two 28 x 24px segments, 14px icons) = about 268px. With a 299px subtitle (title group 315px) the header must be about 583px wide (Figma P11 is 591.5px), a card of about 625px. A 600px card puts the controls under the title.
 ```tsx
@@ -86,6 +86,28 @@ The top row of `ChartCard.Header` is a wrapping row. The **title group** (`icon`
 - **Known difference, not decided yet:** the Nesra Scale trend card (P11 `8130:128201`) is 617.5px wide with a 591.5px header, so its inset is 13px a side (12px padding + 1px border), whereas `ChartCard` is Lymo's 20px padding + 1px border (21px a side). In a 617.5px `ChartCard` the header is 575.5px, so a 299px subtitle plus the controls above (about 583px) still wraps by about 8px, where Figma shows one row. Do not override the card padding in the app; ask for a DS decision.
 - **Nothing is truncated.** Do not add `truncate`, `line-clamp`, `max-w-*`, or `whitespace-nowrap` to the title or subtitle, and do not set widths on the header parts. A subtitle longer than the row wraps inside the title group. The controls keep their width and never shrink: controls wider than the header extend past its end edge (about 268px of controls in a 300px card), so choose controls that fit your narrowest card.
 - **Two cards side by side line up only when both headers take the same number of lines.** A card whose subtitle fits beside the controls has a one-line header, and a card whose subtitle does not has a two-line header, so its plot starts lower by at least the controls' height plus 12px (50px with the controls above). Figma does not align them and neither does `ChartCard`. For a Comparison view, use subtitles of the same length (the same date format in both cards) and card widths where both fit, not a width near the point where the controls wrap. Never fix the difference with a spacer, a fixed header height, or a `min-h` on the header; check the layout at the widths you ship instead.
+
+### Keep the actions at the top right (`pinActions`)
+
+Source: design-system-nesra PR (`fix/chart-card-header-actions-stay-right`, `@nesra/ui` minor: `ChartCard.Header` and `KpiGroup.Header` `pinActions`). Docs: `components/chart-card/#keep-the-actions-at-the-top-right`. Storybook: `Components/Charts/Chart card and parts/Chart Card` › `Header Long Title Actions Default` (before), `Header Long Title Actions Pinned`, `Header Long Title Tabs Actions Pinned`, `Header Short Title Pinned`, `Header Narrow Pinned` (Light and Dark).
+
+Why: the default title group does not shrink, so a very long title, such as `GMV Max Product · LISTERINE Healthy Bright 250 ml Antiseptic Mouthwash - Obat Kumur Mulut Antiseptik Membersihkan Gusi`, pushes the whole controls group, a collapse chevron included, to a new line under the subtitle at the **left** edge. Figma does not draw this case: in the Nesra Scale Overview and GMV Max Product lanes (A `8491:69`, C `8500:271491`) every header title is one line and the controls (28 to 30px) stay at the top right; only the 271px period and chart type controls wrap, to the left under the title. The Lymo `_Chart header` description (`7469:3191`) says tabs and actions move under the title on a narrow card. So the default is unchanged and `pinActions` is opt-in.
+
+```tsx
+<ChartCard.Header
+  title={productName}
+  subtitle="Metrics data for Oct 1 - 31, 2026"
+  actions={<UtilityButton hierarchy="tertiary" icon={<ChevronUp />} aria-label="Collapse section" />}
+  pinActions
+/>
+```
+
+- **Use it when `actions` is a small control (collapse chevron, Export button) and the title can be long** (a product, campaign, or shop name from data). Do not set it for the trend cards whose `actions` is the 62px chart type switch beside wide `tabs`; they keep the Lymo wrap.
+- **The actions never wrap and never shrink.** Top right of the header, top aligned (`items-start`) with the first line of the title, at their own size, at any card width (checked at 320px). 16px (`spacing-xl`, the title group's own end padding) between the title text and the actions.
+- **The title group takes the rest of the width** (`flex-auto min-w-0`). The title and subtitle wrap inside it (`overflow-wrap: anywhere`); nothing is truncated, so still no `truncate`, `line-clamp`, `max-w-*`, or `whitespace-nowrap` from the app. The info button stays 4px (`spacing-xs`) from the top, beside the first line of the title.
+- **`tabs` keep the default behavior.** They sit beside the title when they fit and otherwise move under the title group, 12px (`spacing-lg`) below it, at the left edge, while the actions stay at the top right. 8px (`spacing-md`) between the tabs and the actions.
+- **DOM and tab order are unchanged:** title, info, tabs, actions. A short title looks the same as the default row; the one difference is that the default row centers 28px tabs on a taller action (a 34px Button sits 3px higher than the tabs), and the pinned row top aligns them. Figma's actions are 26 to 30px, so use `UtilityButton` (28px) where the frame draws a chevron.
+- **No effect without `actions`.** `KpiGroup.Header` takes the same prop. The default (no prop) is exactly the Lymo row above.
 
 ## Supported variants
 
