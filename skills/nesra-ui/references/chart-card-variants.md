@@ -467,6 +467,51 @@ Not supported yet (waiting on a decision; do not build ad hoc):
 - **Show movement**: Figma has the toggle (pressed) but draws no movement in any state. `QuadrantChart` has no movement layer; the switch is state only.
 - **Static Hover state**: no prop to show a hovered bubble without a pointer (Storybook `· Hover` hovers it in a `play`).
 
+## Affiliate map (Quadrant)
+
+Nesra Scale Affiliator Performance A1 `8685:562000`, A6 `8685:567884`, A-S6 `8690:980384` (Program TAP). It is the Product Potential Map `QuadrantChart` plus three opt-in props (design-system-nesra #369 to `stag`, #370 to `main`). Docs: Pattern Charts › Quadrant › Affiliate map (complete code). Storybook: Quadrant Chart › `Affiliate · Tier rings`, `Affiliate · Show in Affiliate Map`, `Affiliate · Keyboard focus` (+ `· Dark`).
+
+Use a prop only for the need it names. A chart without them renders as before.
+
+| Need | Prop | Figma |
+| --- | --- | --- |
+| One ring color per tier | `QuadrantChartPoint.ringColor` (`series-1` to `series-8`, default `series-1`) | A1: Top 10 `chart-series-1` (`#6366f1`), Top 25 `chart-series-2` (`#f97316`). The legend dots use the same two tokens. |
+| Fade the affiliates that are not checked in the table | `QuadrantChartPoint.muted` (`boolean`, default `false`) | A6 `Show in Affiliate Map`: every unchecked `Point` frame is at 15% opacity, the name included. The checked ones stay at 100%. |
+| Open an affiliate from its bubble | `QuadrantChart` `onPointClick` | Not drawn in Figma yet. The Nesra Scale drawer (lane B) opens from a table row. Nesra Scale 0.9 opens it from the bubble too. |
+
+```tsx
+const points = affiliates.map((a) => ({
+  id: a.id, label: a.name, x: a.videosPosted, y: a.conversionRate, size: a.gmv, image: a.avatarUrl,
+  ringColor: a.tier === "Top 10" ? ("series-1" as const) : ("series-2" as const),
+  muted: checkedIds.length > 0 && !checkedIds.includes(a.id), // A6: fade the unchecked
+}));
+
+<ChartCard legend={<ChartLegend items={[
+  { key: "t10", label: "Top 10", color: "series-1", marker: "dot" },
+  { key: "t25", label: "Top 25", color: "series-2", marker: "dot" },
+]} />}>
+  <ChartCard.Header title="Videos posted vs conversion rate" subtitle="…" />
+  <QuadrantChart title="…" summary="…" data={points} sizeLabel="GMV" plotHeight={480}
+    xAxis={{ label: "Videos posted", domain: [0, 100], average: 20.5, averageLabel: "Median videos 20,5" }}
+    yAxis={{ label: "Conversion rate", domain: [0, 12], average: 4.46, averageLabel: "Median CR 4,46%", formatValue: (v) => `${v}%` }}
+    onPointClick={(point) => openAffiliate(point.id)} />
+</ChartCard>
+```
+
+Rules:
+- Build the tier legend yourself with `ChartLegend` and the same `series-N` colors. The chart draws no legend for rings. Do not carry the tier in ring color alone: keep it in the table.
+- `muted` is not `tone="muted"`. `tone="muted"` draws every bubble's photo and ring at 50% and keeps the names (comparison period map). `muted` draws one bubble and its name at 15%. Do not combine them. Derive `muted` from the table selection in your own state, never with a CSS class or a `data-slot` selector.
+- A muted bubble keeps its tooltip and its click. The tooltip is never dimmed.
+- `onPointClick` turns every bubble into a `<button type="button">` named by `label`. It runs on click, and on Enter or Space with focus on the bubble. Focus shows the hover tooltip and halo, and a focus ring from the design system. Enter or Space on the plot itself, after the arrow keys picked an item, also calls it.
+- Every bubble is one more tab stop when `onPointClick` is set. Draw the top N affiliates (A1 draws 20) or narrow the map with `rangeSliders`. The hidden data table still lists every point.
+- Figma draws the Top 10 ring at 2px (a manual override on the instance) and Top 25 at 1.5px. The library keeps the Lymo 1.5px ring (2px on hover). Do not restyle it.
+- Pass the Figma averages with `average` and `averageLabel` (`Median videos 20,5`, `Median CR 4,46%`). The quadrant names in A1 carry a count (`Efficient · 4`): pass them through `quadrants.*.name`.
+- Keep the table row action as well: it is the only click Figma draws.
+
+Not supported (do not build ad hoc; open question for Irfan):
+- **A selectable quadrant** that filters the Affiliates table (Nesra Scale 0.9): no Figma frame draws it, so `QuadrantChart` has no prop for it.
+- **Show movement**: Lymo has the toggle at `I16851:45966;15788:8275;15769:7286;16851:46258`. Nesra Scale A1, A2, A6, and A-S6 draw it off and no arrows anywhere. The chart has no movement layer.
+
 ## Not supported yet (do not promise; waiting on a decision)
 
 - Figma `_Chart bar` State=Muted is `bg-quaternary` (gray), and Periods Bar highlight shows gray bars with one `series-1` bar. `highlightIndex` dims the other bars to 35% of their own color instead. Figma Hover does not dim the other bars; the library dims them to 35% on hover.
