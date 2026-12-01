@@ -292,7 +292,41 @@ Rules:
 | A centered "Source" row under a chart, as on the Nesra Scale trend cards | `ChartCard.Source align="center"` (design-system-nesra #330). The default `start` is the Lymo layout. See [Chart card variants, Rules](chart-card-variants.md#rules). |
 | Tabs and actions beside a `ChartCard.Header` title, and what happens when they do not fit | `ChartCard.Header` `tabs` and `actions`. For the Nesra Scale trend cards (A4, P11) use `ButtonGroup size="xs"` for Day/Week/Month/Year and the `SegmentedControl` Bar/Line switch (about 268px together, 28px tall), not `Tabs`. They share the title row while they fit and move under the title group (12px below, at the left edge) when they do not; the title and subtitle are never truncated. Set `pinActions` when a small `actions` control (collapse chevron, Export) must stay at the top right of a card with a long title: the actions never wrap or shrink, the title wraps beside them, and `tabs` still move under the title when they do not fit. Two cards side by side with subtitles of different length can have headers of different heights. See [Chart card variants, Header layout](chart-card-variants.md#header-layout-the-controls-wrap-under-the-title-chartcardheader) and [Keep the actions at the top right](chart-card-variants.md#keep-the-actions-at-the-top-right-pinactions). |
 | A chart inside a titled card with a legend | `ChartCard` with `ChartLegend`; a chart inside it drops its own surface. `ChartReferenceLine` draws an average or target line. See [Chart card variants](chart-card-variants.md) for every supported chart type with code. |
-| Widget plots | `ProportionBarChart`, `TimelineBandChart`, `RangeBarChart`, `LollipopChart`, `QuadrantChart` (`rangeSliders`, `onPointClick`, point `muted` and `ringColor`; Product Potential Map and Affiliate map recipes in `chart-card-variants.md`) |
+| Widget plots | `ProportionBarChart`, `TimelineBandChart`, `RangeBarChart`, `LollipopChart`, `QuadrantChart` (`rangeSliders`, `onPointClick`, `emptyState`, point `muted` and `ringColor`; Product Potential Map and Affiliate map recipes in `chart-card-variants.md`) |
+
+### `QuadrantChart` `emptyState`: keep the plot drawn and put an empty state over it (design-system-nesra #374, available from the Nesra UI release that adds it)
+
+Nesra Scale A-N10 (`8686:808348`) keeps the Affiliate map plot when a filter leaves no affiliate: axes, zones with `· 0` counts, median lines, and range sliders stay, and an `Empty state` (`8686:808992`) is centered over the plot. Pass that as `emptyState` with `data={[]}`.
+
+```tsx
+<QuadrantChart
+  data={[]}
+  xAxis={{ label: "Videos posted", domain: [0, 100], average: 20.5, averageLabel: "Median videos 20,5" }}
+  yAxis={{ label: "Conversion rate", domain: [0, 12], average: 4.46, averageLabel: "Median CR 4,46%", formatValue: (v) => `${v}%` }}
+  plotHeight={680}
+  rangeSliders
+  emptyState={
+    <EmptyState.Root size="sm">
+      <EmptyState.Illustration scene="error-server" />
+      <EmptyState.Content>
+        <EmptyState.Title>No affiliates in Unmapped</EmptyState.Title>
+        <EmptyState.Description>…</EmptyState.Description>
+      </EmptyState.Content>
+      <EmptyState.Actions>
+        <Button variant="outline" size="sm">Show all programs</Button>
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  }
+/>
+```
+
+Rules:
+
+- Give both axes `domain` and `average`. With no points the chart cannot compute them, and the zones would collapse to the origin. Pass the zone names with the counts (`quadrants`) as A-N10 draws them.
+- The overlay shows only when `data` is empty. Without `emptyState`, empty data shows "No chart data available." and no plot.
+- While empty, the plot is not a keyboard stop and has no `application` role. The first control in `emptyState` is the next Tab stop. The hidden data table keeps its headers.
+- The A-N10 illustration is the `error-server` scene (Rose, server slab with lightning, cloud-off badge, worried face), not `error-sync-failed`, `error-not-found`, or `empty-no-data`. Use `EmptyState size="sm"` and an Outline Small button.
+- Do not use `emptyState` for loading or errors; use `loading` and `error`.
 
 ## Constants and helpers
 
