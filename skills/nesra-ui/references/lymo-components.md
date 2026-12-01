@@ -244,6 +244,23 @@ The Add product product thumbnail (`8500:342449`) is not an Avatar in Nesra Scal
 
 Nesra Scale draws the Add product footer with 24px side padding (`spacing-3xl`), the same 16px block padding, a 12px gap, and 38px buttons, also 71px tall. The 20px against 24px difference is only in the side padding; the height is the same. The package keeps Lymo's 20px. `Sheet.Footer` takes `className`, and `cn` merges the `nesra-spacing-*` tokens, so `className="px-nesra-spacing-3xl"` replaces the 20px with 24px (checked: `cn("px-nesra-spacing-2xl", "px-nesra-spacing-3xl")` keeps only the 24px class). Use it only on a screen whose Nesra Scale frame draws 24px, and never with a `data-slot` selector. Whether the DS should offer 24px (a prop) or Lymo should change is a pending decision; this note is updated when it is made.
 
+### `Sheet.Header` tabs: `tabs` and `tabsPlacement` (design-system-nesra #373, available from the Nesra UI release that adds it)
+
+Use `tabs` when one record has sections inside a slide-out (Lymo `_Slide out menu header` Tabs=True `15284:6366`, Nesra Scale B1 SKU details `8690:981292`). Wrap the header and the panels in one `Tabs.Root`, and pass the list as `tabs`. Do not render a second `Tabs.Root` in `Sheet.Body`.
+
+| Layout | Code | Figma |
+| --- | --- | --- |
+| Narrow panel, tabs fill the width in a track | `<Tabs.Root variant="minimal" fullWidth size="sm">` and `<Sheet.Header tabs={<Tabs.List aria-label="…">…</Tabs.List>}>` (`tabsPlacement` defaults to `inset`) | Lymo Tabs=True: padding 24 top and start, 12 end, 20 between the title row and the tabs, 16 under the tabs, bottom border |
+| Wide panel, Underline tabs resting on the header edge | `<Tabs.Root variant="line" size="sm">` and `<Sheet.Header tabsPlacement="flush" tabs={…}>` | Nesra Scale B1: 24 top and start, 12 end, 20 gap, tabs 32 tall, the underline strip is the divider. The header is 127 tall |
+
+Rules:
+
+- Pair `inset` with `variant="minimal"` and `flush` with `variant="line"`. `flush` removes the header border and bottom padding, so a `minimal` track would sit on the panel edge with no divider.
+- Name the `Tabs.List` with `aria-label`. Focus order is the close button, the tabs, then the active panel. Tabs activate with Enter.
+- Without `tabs` the header is unchanged, so existing Sheets need no edit. The `HeaderWithTabs` story that overrides `className` on `Sheet.Header` is no longer the recommended way.
+- An `inset` header measures 149px with a 36px tab. The 2px over the Figma 147 is the 1px border of the existing `Tabs` minimal track, not Sheet.
+- Icons in stories and examples are `lucide-react`; `@untitledui/icons` is not a dependency of `@nesra/ui`.
+
 ## Charts
 
 | Need | Use |
