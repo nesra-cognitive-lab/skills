@@ -231,7 +231,7 @@ Since design-system-nesra PR #328. `BarChart` and `ComboChart` take `activeValue
 - **Placement:** one tag per category, centered on it, 6px above the category's tallest bar (a stack is one bar). Horizontal `BarChart`: 8px past the longest bar, centered on the row. `ComboChart` measures the bars of `bar-line`, `stacked-bar-line`, `bar-area`, and `bar-bar` on their own axes; lines, areas, and series hidden with `hiddenSeries` (design-system-nesra #327) are not counted, and with every bar series hidden there is no tag; `area-line` and `area-area` draw no tag.
 - **Text:** whatever the callback returns, such as `rupiah(point.values.gmv)` (A4 writes the full `Rp 209.023.400`). Return `undefined` for no tag on a point (for example a `null` value). The pill is styled by the DS: 24px, `bg-primary`, 1px `border-secondary`, `shadow-overlay-md`, Text xs Semibold `text-primary`. Do not wrap the text in your own pill or `Badge`.
 - The tag is `aria-hidden`; the tooltip and the hidden data table carry the value.
-- Not the same as `BarChart valueLabel`, which is always-visible SVG text after every bar (What moved).
+- Not the same as `valueLabel`, which is always-visible SVG text on every bar or point: see [Value labels](#value-labels-on-every-point-valuelabel).
 
 ```tsx
 <ComboChart
@@ -358,6 +358,44 @@ What it does:
 ```
 
 Use `type="area-area"` the same way for the area version. The Storybook stories are `Shared Axis Bars`, `Shared Axis Areas`, and `Shared Axis Compared` under Components / Charts / Chart components / Combo Chart.
+
+## Value labels on every point (`valueLabel`)
+
+`BarChart` already drew a label after every bar through `valueLabel`. `AreaChart` and `ComboChart` take the same prop (design-system-nesra, available from the Nesra UI release that adds it), so a card can offer a "Show values" switch for the bar and the area chart, with one or two series. The Nesra Scale Overview "Actualization trend" card uses it for Total GMV and Total Cost.
+
+What it does:
+
+- `valueLabel={(point, key) => ReactNode}` is called for every point of every visible series. `key` is the series key, so one function labels both series of a two-series chart. Return `undefined` for no label on that point or series. Return `<tspan>`s to style parts.
+- Bars get the label 6px past the bar end (above a vertical bar). Line and area points get it 6px above the point, centered, and a point within 24px of the plot edge grows its label inward. Labels are Text xs Regular `text-tertiary` with a 3px `bg-primary` halo, so they stay readable over a bar or a line.
+- `ComboChart` labels the bars, areas and lines of every `type`, except the stacked bars of `stacked-bar-line`. `AreaChart` does not label stacked areas.
+- Bar labels carry `data-slot="chart-bar-value-label"`. Line and area labels carry `data-slot="chart-point-value-label"`. The hidden data table is unchanged, and a hidden series (`hiddenSeries`) has no labels.
+
+What the chart does not do (the app owns it):
+
+- It does not thin labels or keep them apart. When labels would touch, return `undefined` for some points: for example every Nth category, and, with two series, the label of the smaller value where the two values are less than a label line apart.
+- It does not format the value. Pass a compact formatter (`Rp 1,2 M`), and drop the currency prefix when the chart is dense or has two series, because the axis already says Rupiah.
+- A label above the top of the plot needs headroom. A `"nice"` or fixed `valueDomain` that is above the highest value gives it.
+- With labels on, the active value tag (`activeValueTag`) would sit on the hovered bar's label, so skip `activeValueTag` while values are shown. The tooltip still shows the full value.
+
+```tsx
+const label = (point: ChartPoint, key: string) => {
+  const value = point.values[key];
+  return value == null || !visibleIds.has(point.id) ? undefined : compactRupiah(value);
+};
+
+<ComboChart
+  title="Actualization trend"
+  summary="Total GMV and Total Cost per day in Rupiah"
+  type="bar-bar" // or "area-area"
+  sharedAxis
+  data={data}
+  barSeries={{ key: "gmv", label: "Total GMV", color: "series-1" }}
+  lineSeries={{ key: "cost", label: "Total Cost", color: "series-2" }}
+  valueLabel={label}
+/>
+```
+
+The stories are `Value Labels Bars`, `Value Labels Areas`, and `Value Labels Bar Line` under Components / Charts / Chart components / Combo Chart, and `Value Labels` and `Value Labels Two Series` under Area Chart.
 
 ## Other Figma charts (Pie, Scatter, Heatmap, Radial, Radar, Sankey, Waterfall, Funnel)
 
