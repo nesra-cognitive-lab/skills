@@ -368,12 +368,13 @@ What it does:
 - `valueLabel={(point, key) => ReactNode}` is called for every point of every visible series. `key` is the series key, so one function labels both series of a two-series chart. Return `undefined` for no label on that point or series. Return `<tspan>`s to style parts.
 - Bars get the label 6px past the bar end (above a vertical bar). Line and area points get it 6px above the point, centered, and a point within 24px of the plot edge grows its label inward. Labels are Text xs Regular `text-tertiary` with a 3px `bg-primary` halo, so they stay readable over a bar or a line.
 - `ComboChart` labels the bars, areas and lines of every `type`, except the stacked bars of `stacked-bar-line`. `AreaChart` does not label stacked areas.
+- Turning `valueLabel` on, or any re-render such as a hover, shows the labels at once and does not replay the grow-in animation: a series animates once per data, series, hidden-series, orientation, stacking and scale change.
 - Bar labels carry `data-slot="chart-bar-value-label"`. Line and area labels carry `data-slot="chart-point-value-label"`. The hidden data table is unchanged, and a hidden series (`hiddenSeries`) has no labels.
 
 What the chart does not do (the app owns it):
 
 - It does not thin labels or keep them apart. When labels would touch, return `undefined` for some points: for example every Nth category, and, with two series, the label of the smaller value where the two values are less than a label line apart.
-- It does not format the value. Pass a compact formatter (`Rp 1,2 M`), and drop the currency prefix when the chart is dense or has two series, because the axis already says Rupiah.
+- It does not format the value. Format from each series' own unit through `key`: compact Rupiah (`Rp 1,2 M`, drop the prefix when the chart is dense or has two series, because the axis already says Rupiah), a ratio with two decimals (`2,84x`), and so on. With two axes (for example Rupiah and ROI), compare label heights in pixels on each series' own axis, not the raw numbers, when you thin or skip close labels.
 - A label above the top of the plot needs headroom. A `"nice"` or fixed `valueDomain` that is above the highest value gives it.
 - With labels on, the active value tag (`activeValueTag`) would sit on the hovered bar's label, so skip `activeValueTag` while values are shown. The tooltip still shows the full value.
 
