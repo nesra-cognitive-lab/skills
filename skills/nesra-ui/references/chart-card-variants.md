@@ -396,6 +396,8 @@ const label = (point: ChartPoint, key: string) => {
 />
 ```
 
+`LineChart` takes `valueLabel` too, and `BarChart` and `ComboChart` take `totalLabel` for the total above each vertical stack. For the whole Show values pattern (switch, `S` shortcut, number formats, thinning, stacks, Comparison, pitfalls) see [Show values on charts](show-values.md).
+
 The stories are `Value Labels Bars`, `Value Labels Areas`, and `Value Labels Bar Line` under Components / Charts / Chart components / Combo Chart, and `Value Labels` and `Value Labels Two Series` under Area Chart.
 
 ## Other Figma charts (Pie, Scatter, Heatmap, Radial, Radar, Sankey, Waterfall, Funnel)
