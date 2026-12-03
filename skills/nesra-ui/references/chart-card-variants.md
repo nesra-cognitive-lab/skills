@@ -400,6 +400,38 @@ const label = (point: ChartPoint, key: string) => {
 
 The stories are `Value Labels Bars`, `Value Labels Areas`, and `Value Labels Bar Line` under Components / Charts / Chart components / Combo Chart, and `Value Labels` and `Value Labels Two Series` under Area Chart.
 
+## Direct labels at the line ends (`endLabels`)
+
+Figma A-S2 (Nesra Scale Competitor ranking, tab Chart, node `9009:405475`) names each line at its right end instead of in a legend under the plot. `LineChart` takes `endLabels` for this (design-system-nesra #391, available from the Nesra UI release that adds it).
+
+What it does:
+
+- `endLabels` (default `false`) draws, for each series, a 4px ring on its last value, a 12px line swatch and the series `label` in Text xs Regular, all in the series color. Labels carry `data-slot="chart-end-label"`.
+- The series legend under the plot is hidden. `xAxisLabel` and `yAxisLabel` still show their axis legend. The hidden data table and the hover tooltip are unchanged.
+- The plot keeps room on its right for the longest label, up to 24 characters. A longer label ends in an ellipsis and keeps the full name in a `<title>`, so pass a short `label`.
+- Labels that would overlap are spread apart vertically, at least 15px between centers and inside the plot, in the order of the last values. A label can sit a few pixels from its ring.
+- A series with no value has no label. A series whose last category is empty is labeled at its last value.
+
+What the chart does not do:
+
+- It does not draw the extra emphasis Figma gives our own brand. Put the cue in `label`, for example `Listerine #3`.
+- It has no `hiddenSeries` or legend toggle. Hide a series by leaving it out of `series`.
+- `LineChartPlot`, `AreaChart`, `BarChart` and `ComboChart` have no end labels.
+
+```tsx
+<LineChart
+  title="Rank by GMV among the top 30 shops"
+  summary="#1 has the highest GMV"
+  data={points}
+  series={shops.map((shop, index) => ({ key: shop.id, label: shop.name, color: `series-${index + 1}` as const }))}
+  size="lg"
+  endLabels
+  formatValue={(value) => `#${Math.round(1 - value)}`}
+/>
+```
+
+The stories are `End Labels`, `End Labels Dark` and `End Labels Crowded` under Components / Charts / Chart components / Line Chart.
+
 ## Other Figma charts (Pie, Scatter, Heatmap, Radial, Radar, Sankey, Waterfall, Funnel)
 
 Docs pages name each Figma node and show every supported type with copyable code; Storybook has Light and Dark stories for each, and Chart Widgets has the card version (Part to whole, Correlation, Flow, Magnitude · Radar) in Light and Dark.
