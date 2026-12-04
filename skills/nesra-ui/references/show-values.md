@@ -10,6 +10,7 @@ Needs a build with these design-system-nesra changes (all on `stag`, in 2.x once
 | #382 | Labels find their point by ID, so a zero-height bar no longer shifts the labels | `391b5359` |
 | #383 | `totalLabel` on `BarChart` and `ComboChart` | `bbae2bd` |
 | #384 | Labels on lines and stack totals survive being switched on later | `bb1ff5ef` |
+| #392 | `valueLabelOrientation="vertical"` on `BarChart` and `ComboChart`: bar labels turned 90 degrees | open, not on `stag` yet |
 
 `valueLabel` on `BarChart`, `AreaChart` and `ComboChart` is described in [Chart card variants](chart-card-variants.md#value-labels-on-every-point-valuelabel). Read that section first.
 
@@ -18,12 +19,14 @@ Needs a build with these design-system-nesra changes (all on `stag`, in 2.x once
 | Prop | On | What it draws |
 | --- | --- | --- |
 | `valueLabel={(point, key) => ReactNode}` | `BarChart`, `AreaChart`, `LineChart`, `ComboChart` | A label on every point of every visible series, 6px past a bar end or 6px above a line or area point. `key` is the series key. `undefined` draws nothing for that point or series. Stacked bars take no `valueLabel`. |
+| `valueLabelOrientation="vertical"` | `BarChart`, `ComboChart` | Turns each bar's `valueLabel` 90 degrees: the text starts 6px above the bar end, reads from bottom to top and stays centered on its own bar. Default `"horizontal"`. Only bar labels turn: line and area labels, `totalLabel` and the labels of `orientation="horizontal"` bars do not. A turned label carries `data-orientation="vertical"`. |
 | `totalLabel={(point) => ReactNode}` | `BarChart` (`stacked`), `ComboChart` (`type="stacked-bar-line"`) | The total above each vertical stack, in the same style as `valueLabel`. Segments are not labeled. `undefined` skips a stack. Not drawn on `stackedPercent` (every stack is 100%) or on horizontal bars. |
 
 Facts from the chart code that matter when you build on them:
 
 - `totalLabel` sums the visible series only. A hidden series (`hiddenSeries`) is left out of the total. The app chooses the number it prints, so it can print a total that is `null` while any part is unknown.
 - While a `totalLabel` returns a label, the plot gets 12px more room above the stacks, so the total of a stack that reaches the top of the axis is not cut off.
+- While `valueLabelOrientation="vertical"` draws labels, the plot gets room above it for the longest label: 6px plus about 7px per character (50px for `702,5K`). The chart keeps its height, so the plot is that much shorter. The app does not add headroom for turned labels.
 - Labels are Text xs Regular `text-tertiary` with a 3px `bg-primary` halo.
 - The chart never thins, formats or separates labels. That is the app's job (below).
 - Pass `valueLabel` and `totalLabel` only while Show values is on. Without them the chart draws no labels and keeps its own hover value tag (`activeValueTag`).
@@ -83,8 +86,30 @@ Never format every series in one unit on a chart with two units, such as GMV (Ru
 - The column with the tallest point is always labeled, so the peak is never thinned away.
 - When series would put labels on top of each other in one column (their points are less than one label line, 16px, apart), only the higher one is labeled there. With several series (up to four SKUs on one axis) the highest label of each cluster stays.
 - Heights are compared in pixels on each series' own axis, so two axes compare fairly. Pass each series' `domainMax`. Pass `domainMin` when the axis goes below zero or is a ranking: without it the planner assumes the axis starts at 0.
-- Pass `paired` for a bar chart with several series, where the labels also sit side by side.
+- Pass `paired` for every bar chart, with one series or several. With several series the labels also sit side by side, so the planner asks for more room.
 - `ValueLabelsNote` takes `reserve` so two Comparison cards keep the same height while the note is empty.
+
+### Dense bar charts: every bar labeled with vertical text
+
+Decided on 4 Dec 2026 after a report that "some values do not appear": on a day chart of 30 days only every 4th day was labeled, and the horizontal label of the shorter bar ran over the bar next to it.
+
+The planner now picks one of three results for a bar chart (`paired: true`):
+
+| Case | Result | `plan.vertical` | `step` |
+| --- | --- | --- | --- |
+| Horizontal labels fit on every column (Week, Month, a short Day range) | Horizontal label on every bar, as before | `false` | `1` |
+| They do not fit, and each bar has at least 12px from its center to the next bar's center | Vertical label on every bar of every series. No column is skipped and no label of a pair is hidden. | `true` | `1` |
+| They do not fit, and the bars are closer than 12px | Horizontal labels on every Nth column, with the "Showing every Nth value" note, as before | `false` | `N` |
+
+- The room of one bar is the column width for one series, and `(column width x 0.68 + 2) / series` for several (a `ComboChart` `bar-bar` keeps 16% of the column free on each side and 2px between the bars). Two series of 30 days fit from a plot of about 970px.
+- `useValueLabels` adds `valueLabelOrientation: "vertical"` to `valueLabelProps` when the plan is vertical. Spread `valueLabelProps` into the chart as before; there is nothing else to pass.
+- `step` is `1` for a vertical plan, so `ValueLabelsNote` shows nothing.
+- Line and area charts never turn their labels. They keep thinning (`paired` is `false` for them).
+- The `Rp ` prefix is dropped in a vertical plan, as in every dense chart.
+- A `null` value and a zero-height bar still get no label.
+- Stacked charts are not part of this: `totalLabel` stays horizontal and thinned.
+
+Known gap, not changed here: when horizontal labels fit by column (Week with two series), the label of the shorter bar is a little wider than its bar and touches the bar next to it.
 
 ### Stacked charts
 
@@ -118,5 +143,6 @@ Never format every series in one unit on a chart with two units, such as GMV (Ru
 - **Stack totals or combo line labels lost when `totalLabel` is switched on later.** Fixed in the same #384: the hidden line that carries the total mounts with every vertical stack.
 - **The top label is clipped on rank charts.** A rank plots as `1 - rank`, so #1 sits on the top edge and its label is cut off. While Show values is on, give the chart one rank of headroom: `valueDomain={[Math.floor(Math.min(0, ...plotted)), 1]}`, and print no tick text on the extra row. Any chart whose highest point touches the top of the axis needs the same (a `"nice"` or fixed `valueDomain` above the highest value).
 - **Rank and growth charts thin the wrong labels.** The planner assumes the axis starts at 0. Pass `domainMin` for an axis that goes below zero or is a ranking.
+- **Every bar has a horizontal label and they all overlap.** The app passes `valueLabelOrientation="vertical"` but the vendored `@nesra/ui` is older than design-system-nesra #392, so the chart ignores the prop and draws every label level. Vendor a build that has #392 before shipping the planner's vertical plan.
 - **A hook after an early return.** `useValueLabels` is a hook. Call it before a card's empty or loading `return`, or the hook order changes between renders.
 - **Two units on one chart.** Format each series from its own unit, and compare heights per axis.
