@@ -10,7 +10,7 @@ Needs a build with these design-system-nesra changes (all on `stag`, in 2.x once
 | #382 | Labels find their point by ID, so a zero-height bar no longer shifts the labels | `391b5359` |
 | #383 | `totalLabel` on `BarChart` and `ComboChart` | `bbae2bd` |
 | #384 | Labels on lines and stack totals survive being switched on later | `bb1ff5ef` |
-| #392 | `valueLabelOrientation="vertical"` on `BarChart` and `ComboChart`: bar labels turned 90 degrees | open, not on `stag` yet |
+| #392 | `valueLabelOrientation="vertical"` on `BarChart` and `ComboChart`: bar labels turned 90 degrees | merged to `stag` as `21e3698c` |
 
 `valueLabel` on `BarChart`, `AreaChart` and `ComboChart` is described in [Chart card variants](chart-card-variants.md#value-labels-on-every-point-valuelabel). Read that section first.
 
