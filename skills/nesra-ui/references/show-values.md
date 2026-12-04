@@ -19,7 +19,7 @@ Needs a build with these design-system-nesra changes (all on `stag`, in 2.x once
 | Prop | On | What it draws |
 | --- | --- | --- |
 | `valueLabel={(point, key) => ReactNode}` | `BarChart`, `AreaChart`, `LineChart`, `ComboChart` | A label on every point of every visible series, 6px past a bar end or 6px above a line or area point. `key` is the series key. `undefined` draws nothing for that point or series. Stacked bars take no `valueLabel`. |
-| `valueLabelOrientation="vertical"` | `BarChart`, `ComboChart` | Turns each bar's `valueLabel` 90 degrees: the text starts 6px above the bar end, reads from bottom to top and stays centered on its own bar. Default `"horizontal"`. Keep it while every label fits over its own bar, and turn the whole chart only when the labels do not fit or would run over a neighbouring bar or label; the chart does not decide this itself. Only bar labels turn: line and area labels, `totalLabel` and the labels of `orientation="horizontal"` bars do not. A turned label carries `data-orientation="vertical"`. |
+| `valueLabelOrientation="vertical"` | `BarChart`, `ComboChart` | Turns each bar's `valueLabel` 90 degrees: the text starts 6px above the bar end, reads from bottom to top and stays centered on its own bar. Default `"horizontal"`. Keep it while the widest label fits its column, and turn the whole chart only when the labels no longer fit; the chart does not decide this itself. Only bar labels turn: line and area labels, `totalLabel` and the labels of `orientation="horizontal"` bars do not. A turned label carries `data-orientation="vertical"`. |
 | `totalLabel={(point) => ReactNode}` | `BarChart` (`stacked`), `ComboChart` (`type="stacked-bar-line"`) | The total above each vertical stack, in the same style as `valueLabel`. Segments are not labeled. `undefined` skips a stack. Not drawn on `stackedPercent` (every stack is 100%) or on horizontal bars. |
 
 Facts from the chart code that matter when you build on them:
@@ -89,38 +89,25 @@ Never format every series in one unit on a chart with two units, such as GMV (Ru
 - Pass `paired` for every bar chart, with one series or several. With several series the labels also sit side by side, so the planner asks for more room.
 - `ValueLabelsNote` takes `reserve` so two Comparison cards keep the same height while the note is empty.
 
-### Bar charts: horizontal labels while they fit, vertical when they do not fit or clash
+### Bar charts: horizontal labels while they fit, vertical only when they no longer fit
 
-Decided on 4 Dec 2026 in two steps. First, after a report that "some values do not appear" (a day chart of 30 days labeled only every 4th day, and the horizontal label of the shorter bar ran over the bar next to it), dense bar charts got a vertical label on every bar. Then the rule became tiered: keep the normal horizontal labels while they fit and do not clash, and turn vertical only when they do not fit or clash.
+Decided on 4 Dec 2026 in three steps. First, after a report that "some values do not appear" (a day chart of 30 days labeled only every 4th day), dense bar charts got a vertical label on every bar. Then the rule became tiered: horizontal first, vertical only when full. Last, a simulation of 3 to 30 days set the line: vertical only for two KPIs at 20 days (40 bars) and 30 days (60 bars); everything else in the simulation stays horizontal, one KPI over 30 days included.
 
 The planner picks one of three results for a bar chart (`paired: true`). The result is for the whole chart: one chart never mixes horizontal and vertical labels.
 
 | Case | Result | `plan.vertical` | `step` |
 | --- | --- | --- | --- |
-| Horizontal labels fit on every column and none clashes (one series by Week or Month, a short Day range, several series whose labels are no wider than their bars) | Horizontal label on every bar of every series | `false` | `1` |
-| Horizontal labels do not fit on every column, or at least one clashes, and each bar has at least 12px from its center to the next bar's center | Vertical label on every bar of every series. No column is skipped and no label of a pair is hidden. | `true` | `1` |
-| The same, but the bars are closer than 12px | Horizontal labels on every Nth column, with the "Showing every Nth value" note. A label that would run over a taller bar is hidden, and of two labels less than one label line apart only the higher one stays. | `false` | `N` (or `1` when only a clash caused it) |
+| The widest label fits the column | Horizontal label on every bar of every series, also when two bars of a column end close together | `false` | `1` |
+| It does not fit, and each bar has at least 12px from its center to the next bar's center | Vertical label on every bar of every series. No column is skipped and no label of a pair is hidden. | `true` | `1` |
+| It does not fit, and the bars are closer than 12px | Horizontal labels on every Nth column, with the "Showing every Nth value" note. A label that would run over a taller bar is hidden, and of two labels less than one label line apart only the higher one stays. | `false` | `N` |
 
-A label clashes in one of two ways:
-
-- **It runs over a taller bar.** The label is wider than its own bar, reaches a bar next to it (in the same column or the next one), and that bar ends more than 6px higher. The planner allows 1px of overlap.
-- **It runs into the label next to it.** Two bars of one column end less than one label line (16px) apart, and their two labels together are wider than the distance between the two bar centers.
-
-The planner estimates the bars the same way the charts draw them:
-
-| Series in the chart | Bar width | Bar center to bar center |
-| --- | --- | --- |
-| One (`BarChart`) | 80% of the column, at most 40px | The column width |
-| Two (`ComboChart` `bar-bar`) | `(column width x 0.68 - 2) / 2`, at most 24px | Bar width + 2px |
-| Three or more (`BarChart`) | `(column width x 0.8 - 4 x (series - 1)) / series`, at most 40px | Bar width + 4px |
-
-- A label is about 6.2px per character. With two series the bars are at most 24px wide and 2px apart, so a label of five characters (`19,3M`, about 31px) next to a taller bar is already a clash. Total GMV with Total Cost therefore usually turns vertical in Week and Month too, while one series by Week or Month stays horizontal.
-- Two series of 30 days fit vertical labels from a plot of about 970px.
+- "Fits the column" for a bar chart: the widest label (about 6.2px per character, `Rp ` dropped first) plus 2px, plus 26px when there are several series, is at most the column width. Area charts keep 8px instead of 2px.
+- At a 1440px window (a plot of about 1,040px): one KPI stays horizontal through 30 days; two KPIs stay horizontal through 14 days and are vertical at 20 and 30 days. Longer labels or a narrower card move the line earlier.
+- In the horizontal result a label a little wider than its 24px bar can touch the bar next to it (`19,4M` beside a taller Total GMV bar). This was seen in the simulation and accepted.
+- The 12px check uses the bars as the charts draw them: one series is the column width; two series (`ComboChart` `bar-bar`) are `(column width x 0.68 - 2) / 2`, at most 24px, plus 2px; three or more are `(column width x 0.8 - 4 x (series - 1)) / series`, at most 40px, plus 4px.
 - `useValueLabels` adds `valueLabelOrientation: "vertical"` to `valueLabelProps` when the plan is vertical. Spread `valueLabelProps` into the chart as before; there is nothing else to pass.
 - `step` is `1` for a vertical plan, so `ValueLabelsNote` shows nothing.
-- When every label fits and none clashes, every bar of every series is labeled, also two bars that end less than one label line apart: each label sits over its own bar.
 - Line and area charts never turn their labels. They keep thinning, and of two labels less than one label line apart only the higher one stays (`paired` is `false` for them).
-- The `Rp ` prefix is dropped in a vertical plan, as in every dense chart and every chart with two series.
 - A `null` value and a zero-height bar still get no label.
 - Stacked charts are not part of this: `totalLabel` stays horizontal and thinned.
 
