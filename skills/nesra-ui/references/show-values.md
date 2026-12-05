@@ -99,7 +99,7 @@ The planner picks one of three results for a bar chart (`paired: true`). The res
 | --- | --- | --- | --- |
 | The widest label fits the column | Horizontal label on every bar of every series, also when two bars of a column end close together | `false` | `1` |
 | It does not fit, and each bar has at least 12px from its center to the next bar's center | Vertical label on every bar of every series. No column is skipped and no label of a pair is hidden. | `true` | `1` |
-| It does not fit, and the bars are closer than 12px | Horizontal labels on every Nth column, with the "Showing every Nth value" note. A label that would run over a taller bar is hidden, and of two labels less than one label line apart only the higher one stays. | `false` | `N` |
+| It does not fit, and the bars are closer than 12px (a year by Week, a narrow Comparison column) | Horizontal labels on the bars that fit, tallest first: a label is dropped only when it would sit on a label already placed or cross more than one taller bar. Empty and zero columns take no room. The plan sets `fitted` when a label was dropped, and `ValueLabelsNote fitted` reads "Showing the values that fit". | `false` | `1` |
 
 - "Fits the column" for a bar chart: the widest label (about 6.2px per character, `Rp ` dropped first) plus 2px, plus 26px when there are several series, is at most the column width. Area charts keep 8px instead of 2px.
 - At a 1440px window (a plot of about 1,040px): one KPI stays horizontal through 30 days; two KPIs stay horizontal through 14 days and are vertical at 20 and 30 days. Longer labels or a narrower card move the line earlier.
@@ -107,6 +107,7 @@ The planner picks one of three results for a bar chart (`paired: true`). The res
 - The 12px check uses the bars as the charts draw them: one series is the column width; two series (`ComboChart` `bar-bar`) are `(column width x 0.68 - 2) / 2`, at most 24px, plus 2px; three or more are `(column width x 0.8 - 4 x (series - 1)) / series`, at most 40px, plus 4px.
 - `useValueLabels` adds `valueLabelOrientation: "vertical"` to `valueLabelProps` when the plan is vertical. Spread `valueLabelProps` into the chart as before; there is nothing else to pass.
 - `step` is `1` for a vertical plan, so `ValueLabelsNote` shows nothing.
+- Pass both `step` and `fitted` from `useValueLabels` to `ValueLabelsNote`. Bar charts never skip columns any more (marketing #1858): before, a year by Week with values only in the last weeks labeled one bar, because every Nth column was counted over the empty weeks too.
 - Line and area charts never turn their labels. They keep thinning, and of two labels less than one label line apart only the higher one stays (`paired` is `false` for them).
 - A `null` value and a zero-height bar still get no label.
 - Stacked charts are not part of this: `totalLabel` stays horizontal and thinned.
