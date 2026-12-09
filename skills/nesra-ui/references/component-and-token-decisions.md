@@ -86,6 +86,16 @@ Each row names the 2.x choice. Confirm the import and props in the installed pac
 
 Prefer a toast over a block-style feedback message for transient success, error, info, and warning states. Keep actionable validation near the affected field or control, and use a blocking dialog only when the user must make a decision before continuing. Confirm the toast API in the installed package and current docs before using it.
 
+## Date picker presets
+
+`DatePicker` with `presentation="trigger"` takes a `presets` array of `{ id, label, range }` and an optional `customPresetLabel`. The application owns the list, so a page can offer period presets such as month to date, quarters and year to date without any change to the component.
+
+- Order the list from the shortest period to the longest: rolling days, then month, then quarter, then year. Within one period put "to date" first, then "this", then "last". Put fixed calendar periods, such as Quarter 1 to Quarter 4, after "last" of their own period. Custom stays last.
+- A "to date" range ends yesterday while the data has no hourly sync, and ends on the latest reporting date when that is earlier. Keep that rule in one named constant so the page can include today later.
+- Return `range: null` for a preset that has no days yet, such as a quarter that has not started. The picker disables it.
+- The menu is as tall as the calendar and footer, so a long list scrolls inside the preset column. Keep each label short enough for two lines in the 152 px column. When a label carries a date range, keep that range together with non-breaking spaces so it wraps as "Quarter 1" and "(1 Jan - 31 Mar)".
+- Several presets can produce the same days, for example "Month to date" and "This month" when the data ends yesterday. The picker marks the first match, so list the "to date" preset first.
+
 ## Styling boundary
 
 Use documented Nesra semantic tokens for application surfaces and layout where needed. Do not substitute another palette, typography scale, or visual system, and do not invent generic aliases such as `primary` or `foreground`.
