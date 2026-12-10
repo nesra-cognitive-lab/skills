@@ -99,7 +99,7 @@ The planner picks one of three results for a bar chart (`paired: true`). The res
 | --- | --- | --- | --- |
 | The widest label fits the column | Horizontal label on every bar of every series, also when two bars of a column end close together | `false` | `1` |
 | It does not fit, and each bar has at least 12px from its center to the next bar's center | Vertical label on every bar of every series. No column is skipped and no label of a pair is hidden. | `true` | `1` |
-| It does not fit, and the bars are closer than 12px (a year by Week, a narrow Comparison column) | Vertical labels on the bars that fit, tallest first: a label is dropped only when it would run into a label already placed (bar centers less than 10px apart and the two texts overlapping in height). Empty and zero columns take no room. The plan sets `fitted` when a label was dropped, and `ValueLabelsNote fitted` reads "Showing the values that fit". | `true` | `1` |
+| It does not fit, and the bars are closer than 12px (a year by Week, a narrow Comparison column) | Vertical labels placed tallest first. A bar gets its own label unless it would run into a label already placed (bar centers less than 10px apart and the two texts overlapping in height). A bar without room joins the label of a bar of its own column, and that shared label writes every value it carries (see "Shared labels" below). Empty and zero columns take no room. The plan sets `fitted` only when a value still has no room at all, and `ValueLabelsNote fitted` then reads "Showing the values that fit". | `true` | `1` |
 
 - "Fits the column" for a bar chart: the widest label (about 6.2px per character, `Rp ` dropped first) plus 2px, plus 26px when there are several series, is at most the column width. Area charts keep 8px instead of 2px.
 - At a 1440px window (a plot of about 1,040px): one KPI stays horizontal through 30 days; two KPIs stay horizontal through 14 days and are vertical at 20 and 30 days. Longer labels or a narrower card move the line earlier.
@@ -107,8 +107,35 @@ The planner picks one of three results for a bar chart (`paired: true`). The res
 - The 12px check uses the bars as the charts draw them: one series is the column width; two series (`ComboChart` `bar-bar`) are `(column width x 0.68 - 2) / 2`, at most 24px, plus 2px; three or more are `(column width x 0.8 - 4 x (series - 1)) / series`, at most 40px, plus 4px.
 - `useValueLabels` adds `valueLabelOrientation: "vertical"` to `valueLabelProps` when the plan is vertical. Spread `valueLabelProps` into the chart as before; there is nothing else to pass.
 - `step` is `1` for a vertical plan, so `ValueLabelsNote` shows nothing.
-- Pass both `step` and `fitted` from `useValueLabels` to `ValueLabelsNote`. Bar charts never skip columns any more (marketing #1858): before, a year by Week with values only in the last weeks labeled one bar, because every Nth column was counted over the empty weeks too.
+- Pass both `step` and `fitted` from `useValueLabels` to `ValueLabelsNote`. Bar charts never skip columns any more (marketing #1858): before, a year by Week with values only in the last weeks labeled one bar, because every Nth column was counted over the empty weeks too. Since marketing #1866 `fitted` is rare: two bars of one column share a label instead of one losing it.
 - Line and area charts never turn their labels. They keep thinning, and of two labels less than one label line apart only the higher one stays (`paired` is `false` for them).
+
+### Shared labels: two bars of one column that have no room for two labels
+
+Decided on 6 Dec 2026 (marketing #1866), after a report that Show values "does not appear" on a year by Week with Total GMV and Total Orders: four weeks had values, and each week showed the value of only one of its two bars. The two bars of a week sat 7px apart and a vertical label needs 10px, so the planner kept the taller bar's label and dropped the other one. A reader cannot tell a dropped label from a missing value, so a value is now dropped only as the last resort.
+
+- When a bar has no room for its own label, it joins the label of a bar of the same column. The shared label sits on that bar (the host, usually the taller one) and writes the values in series order, each after a small square in its series' color: `■28,9M ■85` for Total GMV and Total Orders. The squares match the legend markers, so the reader knows which value belongs to which bar.
+- A bar that the next column blocks can join a shorter bar of its own column that is labeled later. The values still read in series order.
+- A shared label always carries two values. It takes a third or a fourth (Compare SKUs plots up to four) only while the whole text stays within 16 characters, counting one character for each square and one for each space. Longer labels would take too much of the plot, because the chart reserves room above the plot for the longest vertical label.
+- The planner measures bar heights on the plot that is left under the longest label: 254px minus the reserved room (6px + 7px per character + 2px), at the card's 280px frame. Shared labels are longer, so the plot is shorter, and labels that cleared each other on the full plot may not clear on the shorter one. The planner places the labels again until the room it assumed covers the longest label it drew.
+- `plan.visible(key, id)` is `true` only for the host. `plan.labelKeys(key, id)` lists the series the host's label writes, in series order; it is `[key]` for a bar with its own label.
+- `plan.fitted` is `true` only when a value is in no label at all. That takes columns closer than about 10px (60 bars in a 500px plot), where even one label per column does not fit.
+- Pass each series' chart color to `useValueLabels` as `color` (`"series-1"`, `"series-2"`, the same value the chart and the legend get). Without it the square is drawn in the label's own text color and no longer tells the series apart.
+- `useValueLabels` builds the shared label itself. `valueLabel` returns the squares and values as `<tspan>`s inside the chart's own `<text>`, which the chart supports ("Return `<tspan>`s to style parts"), so no design-system change was needed:
+
+```tsx
+<tspan data-slot="value-label-marker" fill="var(--nesra-chart-series-1)" fontSize={8} dy={-0.5}>■</tspan>
+<tspan dx={2} dy={0.5}>28,9M</tspan>
+{" "}
+<tspan data-slot="value-label-marker" fill="var(--nesra-chart-series-2)" fontSize={8} dy={-0.5}>■</tspan>
+<tspan dx={2} dy={0.5}>85</tspan>
+```
+
+- The square is the character `■` (U+25A0) at 8px, filled with `var(--nesra-chart-<color>)`. `dy={-0.5}` on the square and `dy={0.5}` on the value keep both centered on the bar, because a smaller glyph sits a little off the 12px text's center line. `dx={2}` is the gap between the square and its value.
+- The chart counts the characters of the returned text to reserve room above the plot, so keep the label as plain characters and `<tspan>`s. Do not draw the marker with an SVG shape or an image: the chart would not count it.
+- Do not write the shared label by hand in a page. Call `useValueLabels` with `paired: true` and `color` on each series, and spread `valueLabelProps` into the chart.
+
+How to check it: on Affiliate Overview pick Jan 1 to today, Week, Bar, tick Total GMV and Total Orders and switch Show values on. Every week with values has either one label per bar or one label with two `value-label-marker` squares, and no "Showing the values that fit" line.
 - A `null` value and a zero-height bar still get no label.
 - Stacked charts are not part of this: `totalLabel` stays horizontal and thinned.
 
