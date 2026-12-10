@@ -152,6 +152,7 @@ import { TruncatedText } from "@nesra/ui/truncated-text";
 | A Figma Dropdown menu type (Button simple or advanced, Button link, Icon, Search, Integrations, Account button, avatar, card xs/sm/md, breadcrumb) | `DropdownMenu.Trigger variant` `button`, `link`, or `icon`, or `DropdownMenu.AccountTrigger` (`status` for the avatar dot), with the Figma width in `Content className`. Every type with its parts and code, and when Sign out is an item or a footer button: [Dropdown menu](dropdown-menu.md) |
 | Account, search, or integrations in a dropdown | `DropdownMenu.AccountTrigger`, `DropdownMenu.AccountItem`, `DropdownMenu.Search`, `DropdownMenu.Footer` with `DropdownMenu.FooterButton` |
 | One choice, or checkboxes, in a dropdown | `DropdownMenu.RadioGroup` with `DropdownMenu.RadioItem` (`indicator="dot"` for the Figma green dot); `DropdownMenu.CheckboxItem` with `indicator="checkbox"` and `indeterminate` for a Select all; `DropdownMenu.SubTrigger checked` for a checked row that opens a submenu |
+| A modal over a slide-out (Figma Ads B3b, B-N12, C3b: the video preview over Video details) | `Dialog` opened from inside the `Sheet`, with `forceBackdrop` on `Dialog.Content`. Without it the slide-out is not dimmed. Details: [Dialog opened from a Sheet](#dialog-opened-from-a-sheet-or-another-dialog) |
 | Notification types | `Toast` `type` `avatar`, `image`, `progress`, `ai` |
 | Page header styles | `PageHeader variant` (9 Figma styles) with `PageHeader.Banner`, `.Avatar`, `.Search`, `.Count` |
 | A date and time field | `DateTimeInput` |
@@ -173,6 +174,33 @@ import { TruncatedText } from "@nesra/ui/truncated-text";
 | A message composer | `MessageComposer variant` `minimal`, `textarea`, or `advanced` (with `MessageComposer.Footer` and `MessageComposer.FooterButton`) |
 | A drafted AI reply or quick replies | `Message.AiSuggestion` (`type` `reply` or `quick-replies`, `loading`). The person always sends. |
 | Empty state visuals for users or integrations | Compose avatars, `FeaturedIcon`, and app logos in `EmptyState.Visual` (Empty State docs) |
+
+## Dialog opened from a Sheet or another dialog
+
+Base UI treats a `Dialog` rendered inside a `Sheet`, a `Dialog`, or any Base UI dialog as nested and does not render its backdrop. By default the `Sheet` stays undimmed under the modal. Figma draws two `Background overlay` layers in Ads B3b (`8494:194796`), B-N12 (`8511:126371`), and C3b (`8517:134291`): one under the slide-out and one above it, under the modal. Pass `forceBackdrop` (Nesra UI 2.x `Dialog.Content`, default `false`) to draw the second one.
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen}>
+  <Sheet.Content style={{ width: 960 }}>
+    {/* ... */}
+    <Dialog.Root open={previewOpen} onOpenChange={setPreviewOpen}>
+      <Dialog.Content forceBackdrop size="480">
+        <Dialog.Title className="sr-only">Video preview</Dialog.Title>
+        {/* player */}
+      </Dialog.Content>
+    </Dialog.Root>
+  </Sheet.Content>
+</Sheet>
+```
+
+What to expect, so you do not add code for it:
+
+- **Backdrop.** Two backdrops are in the DOM, `data-slot="sheet-backdrop"` and `data-slot="dialog-backdrop"`. Each is `bg-overlay` at 70% with `backdrop-blur-sm`, so the page under both is darker than under the Sheet alone. This matches Figma. Do not paint your own dimming layer.
+- **Layer order.** The Sheet, the dialog backdrop, and the dialog popup are all `fixed z-50`. They portal to the end of `<body>` in the order they open, so the modal paints above its backdrop, and its backdrop above the Sheet. Open the dialog from inside the Sheet's React tree, and never give the Sheet a higher `z-index`.
+- **Dismissal.** A press on the dialog's backdrop closes only the dialog. A press inside the dialog is not an outside press for the Sheet, so the Sheet stays open. The first `Escape` closes only the topmost dialog; the next closes the Sheet.
+- **Focus and scroll.** Focus is trapped in the dialog and returns to its trigger inside the Sheet when it closes. The page stays scroll-locked until the last overlay closes.
+- **Not changed.** `Dialog.Content` keeps its panel, radius, shadow, and `size`. Set the width with `size` or `className`. `forceBackdrop` has no effect on a dialog that is not nested, and `role="alertdialog"` is covered too.
+- **Without `forceBackdrop`** a nested dialog has no backdrop and the Sheet stays as it was. A dialog that is not nested always has one backdrop. Lymo Figma has no frame of a modal over another modal, and no frame of a modal over a mobile sidebar or mobile artifact panel (both render as a `Sheet`), so use `forceBackdrop` there only when the design shows the second overlay.
 
 ## Charts
 
