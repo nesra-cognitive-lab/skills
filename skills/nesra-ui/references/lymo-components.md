@@ -175,6 +175,11 @@ import { TruncatedText } from "@nesra/ui/truncated-text";
 | A color picker | `ColorPicker` with `ColorPicker.Gradient` and `ColorPicker.ImageFill`; `toCssGradient` turns a gradient value into CSS |
 | An activity feed | `Timeline` with `Timeline.List divider` (`connector`, `line`, `none`) and `Timeline.Item size` (`sm`, `md`) |
 | A file upload row | `FileUploadCard` `type` (`progress-bar`, `progress-fill`) and `iconType` (`file-type`, `simple`). Single and Multiple patterns, the Figma anatomy (icons, copy, sizes), and the built-in motion: [File upload](file-upload.md) |
+| A chat transcript that follows a streamed reply, assistant replies, reasoning, sources, tool calls, a Stop button, or Markdown in a reply | `Conversation`, `Message variant="plain"`, `Message.Reasoning`, `Message.Sources`, `Message.Tool`, `MessageComposer status="streaming"`, `Markdown`. Every part and rule: [Chat and AI assistant parts](chat-and-messaging.md) |
+| A panel beside a chat for generated code or a document, or a draggable graph of connected items | `ArtifactPanel` (a Sheet on mobile) and `GraphView`: [Artifact Panel and Graph View](artifact-panel-and-graph-view.md) |
+| Folder, file, or link tiles with a preview and an actions menu | `FileGrid`: [File Grid](file-grid.md) |
+| A column header menu, grouped rows, shaded cells, or a hover card on a table cell | `Table.HeadMenu` through `Table.Head menu`, `Table.GroupRow`, `Table.Cell heat` with `Table.HeatScale`, `Tooltip variant="card"` with `ChartTooltipCard`: [Table column menu](table-column-menu.md) |
+| A current period column beside a comparison period column | `ComparisonColumn`, with `viewportRef` to keep two scrolling regions in step: [Comparison view](comparison-view.md) |
 | A message composer | `MessageComposer variant` `minimal`, `textarea`, or `advanced` (with `MessageComposer.Footer` and `MessageComposer.FooterButton`) |
 | A drafted AI reply or quick replies | `Message.AiSuggestion` (`type` `reply` or `quick-replies`, `loading`). The person always sends. |
 | Empty state visuals for users or integrations | Compose avatars, `FeaturedIcon`, and app logos in `EmptyState.Visual` (Empty State docs) |
