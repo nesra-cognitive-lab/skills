@@ -312,7 +312,7 @@ const gmv = [{ key: "gmv", label: "GMV", color: "series-1" }] satisfies ChartSer
 - `"nice"` (default, Figma): the axis rounds out to round ticks, four or five steps apart, whichever ends closer to the data (95 → 100 in 25s, 66 → 80, 380K → 400K, 13K → 16K, 203 → 250). Steps are 1, 2, 2.5, 4, or 5 × a power of ten. Zero stays on the axis, negatives round down, all zeros give 0–1, stacked charts round the stacked total. Leave it unset for Figma parity.
 - `"data"`: the axis ends at the data extent (with zero). This was the 1.x behavior.
 - `[min, max]`: a fixed axis (for example to compare several cards on one scale, or a 0–100 score). Ticks land on both ends in round steps when possible (`[0, 150]` → every 25). Values outside are clipped; `min` must be below `max`.
-- `stackedPercent` ignores it and stays 0–100%. `ComboChart` adds `lineValueDomain` for the right axis (defaults to `valueDomain` when that is `"nice"`/`"data"`, else `"nice"`). `LineChartPlot` keeps its own rounding and has no `valueDomain`.
+- `stackedPercent` ignores it and stays 0–100%. `ComboChart` adds `lineValueDomain` for the right axis (defaults to `valueDomain` when that is `"nice"`/`"data"`, else `"nice"`). With `sharedAxis` there is no right axis and `lineValueDomain` is ignored: see [Two metrics in the same unit](#two-metrics-in-the-same-unit-sharedaxis). `LineChartPlot` keeps its own rounding and has no `valueDomain`.
 
 ```tsx
 <BarChart title="…" summary="…" data={data} series={series} />                        // nice (default)
@@ -322,6 +322,42 @@ const gmv = [{ key: "gmv", label: "GMV", color: "series-1" }] satisfies ChartSer
 ```
 
 Other charts (`WaterfallChart`, `RangeBarChart`, `QuadrantChart`, `ScatterChart`, `LollipopChart`, …) do not take `valueDomain`.
+
+## Two metrics in the same unit (`sharedAxis`)
+
+`ComboChart type="bar-bar"` and `type="area-area"` draw two series, each on its own value axis: the left axis for the first series and the right axis for the second. Each axis fits its own series, so a bar of 19M next to a bar of 46.9M can look equal. When both series are in the same non-count unit, set `sharedAxis` so both use the left axis with one scale and the heights compare directly (design-system-nesra #377 on `stag`, #378 on `main`, available from the Nesra UI release that adds it).
+
+When to use it:
+
+- Use `sharedAxis` when both series are in the same measured unit: Total GMV and Total Cost (Rupiah), two percentages, two multiples such as ROI and POAS, two durations.
+- Keep two axes when the units differ: Rupiah with a count, a count with a percentage, GMV with ROI. One axis would flatten the smaller series to a line along the bottom.
+- Keep two axes for two counts, even though both are numbers: Visitors and Customers, Impressions and Clicks, Orders and Units sold, Impressions and Orders. A count is not one unit (impressions, orders and people are different things), and counts of different things differ by orders of magnitude, so one axis flattens the smaller one.
+- Decide from the unit of each metric, declared as an explicit field, and not from how close the values look or from the metric id. The rule is: same unit and not a count means one axis. `sharedAxis` itself does not check units, so the app applies this rule before it sets the prop.
+
+What it does:
+
+- Applies only to `bar-bar` and `area-area`. Every other `type` ignores it. It defaults to `false`, and the chart then renders exactly as before.
+- Draws only the left axis. The scale comes from both series, hidden ones included, so the axis keeps its range when a series is hidden from the legend, as the two-axis chart does.
+- `valueDomain` and `formatBarAxis` apply to the single axis. `lineValueDomain` and `formatLineAxis` are ignored, so do not pass them.
+- Bar geometry, colors, tooltip, legend, `hiddenSeries`, `activeValueTag`, `tooltipExtraRows`, and `syncId` are the same as the two-axis type.
+- To compare two cards on one scale (a Comparison panel with a left and a right card), compute one `[min, max]` from the data of both metrics in both cards and pass it as `valueDomain` to each card. `"nice"` is computed per chart.
+
+```tsx
+<ComboChart
+  title="Actualization trend"
+  summary="Total GMV and Total Cost per day in Rupiah"
+  type="bar-bar"
+  sharedAxis
+  data={data}
+  barSeries={{ key: "gmv", label: "Total GMV", color: "series-1" }}
+  lineSeries={{ key: "cost", label: "Total Cost", color: "series-2" }}
+  formatBarValue={formatRupiah}
+  formatLineValue={formatRupiah}
+  formatBarAxis={formatRupiahCompact}
+/>
+```
+
+Use `type="area-area"` the same way for the area version. The Storybook stories are `Shared Axis Bars`, `Shared Axis Areas`, and `Shared Axis Compared` under Components / Charts / Chart components / Combo Chart.
 
 ## Other Figma charts (Pie, Scatter, Heatmap, Radial, Radar, Sankey, Waterfall, Funnel)
 
