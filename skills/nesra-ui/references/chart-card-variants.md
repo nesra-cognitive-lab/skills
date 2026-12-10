@@ -394,6 +394,38 @@ Rules:
 - Not drawn: the loading skeleton of Figma A-N1 (it would change the default loading output).
 - Docs: Components › Charts › Funnel Chart › Conversion path (complete copyable example). Storybook: `Affiliate · …` stories under Funnel Chart, Light and Dark.
 
+### Funnel chart columns: stages without a value
+
+Figma A-N10 `8686:666924` (Performance Review, Product card conversion path, "Metrik belum tersedia") has no card impressions and no product clicks in the API. Send `value: null` on any stage after the first (design-system-nesra #367 to `stag`, #368 to `main`, ENG-1245, DES-377). Never send `0` and print `-` yourself: the tooltip, the hidden data table, and screen readers would say 0. A chart without a `null` stage renders as before.
+
+```tsx
+<FunnelChart
+  type="columns"
+  title="Product card conversion path"
+  summary="Affiliates to GMV, Nov 1 - 25, 2026. Card impressions and product clicks are not reported yet."
+  cardHeight={226}
+  showRates={false}
+  formatCompactValue={(value, stage) => compact[stage.id](value)}
+  selectedStageIds={plotted}
+  onSelectedStageIdsChange={setPlotted}
+  data={[
+    { id: "affiliates", label: "Affiliates", value: 1218, valueLabel: "affiliates", level: 0.94, header: "Rp 89.314 / affiliate" },
+    { id: "impressions", label: "Card impressions", value: null, valueLabel: "impressions", level: 0.75, header: "Not available yet" },
+    { id: "clicks", label: "Product clicks", value: null, valueLabel: "clicks", level: 0.53, header: "CTR not available" },
+    { id: "orders", label: "Orders", value: 3185, valueLabel: "orders", level: 0.47, header: "CTOR not available" },
+    { id: "gmv", label: "Product Card GMV", value: 108_779_652, valueLabel: "GMV", level: 0.43, header: "AOV Rp 34.155" },
+  ]}
+/>
+```
+
+- Measured in Figma A-N10: five 198.2px columns 8px apart, 226px cards, value frame 38px at y 178, label 18px at y 234. A column without a value has the same shape, border, fill, and text colors as the others (header and value `text-primary`, unit `text-tertiary`). Only the value text changes to `-`.
+- The shape comes from `level`: set it on every stage, with or without a value (0.94, 0.75, 0.53, 0.47, 0.43 in A-N10). A stage without `level` is drawn at 0.
+- The value text is `missingLabel` (default `-`). The page writes the `header` ("Not available yet", "CTR not available", "CTOR not available"). A missing stage without a `header` draws nothing at the top. The stage after a missing one has no rate from the previous stage, so write its header too ("CTOR not available").
+- The checkbox stays on a column without a value. Pass `selectable: false` when the stage has no series to plot.
+- The default tooltip says "No value" (or the stage `missingReason`) for the value, and "No value" for both rates. Figma A-N10 draws a tooltip only for Affiliates. The hidden data table says "No value" for the value, the conversion, and the rate from the previous stage.
+- `null` works for `type="columns"` and `type="bridge"`. `bars` and `flow` and the first stage throw an error.
+- Docs: Funnel Chart › Conversion path › Stages without a value. Storybook: `Affiliate · product card path · …` stories, Light and Dark.
+
 ## Product Potential Map (Quadrant)
 
 Figma `Chart widget/Correlation`, Chart=Quadrant (Default `16851:45965`, Hover `16855:46210`, Dark preview). Docs: Pattern Charts › Quadrant › Product Potential Map (full code, anatomy). Storybook: Quadrant Chart › `Figma` (+ `· Hover`, `· Dark`, `· Hover · Dark`) at the Figma size, 1099px card and 724px plot; `Default` and `RangeSliders` are the plot only.
