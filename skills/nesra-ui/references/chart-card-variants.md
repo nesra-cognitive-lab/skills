@@ -13,7 +13,7 @@ The docs sidebar (group **Charts**) and Storybook (`Components/Charts/<group>/<c
 | `Line chart` `15797:11273` | `components/metrics` ("Line, Area, Bar, Pie, Combo") | `Components/Charts/Chart components/Line Chart`, `…/Line Chart Plot` | `LineChart` (`dashed`, `size`, `valueDomain`), `LineChartPlot` |
 | `Area chart` `15798:12557` | `components/metrics` | `…/Chart components/Area Chart` | `AreaChart` (`stacked`, `stackedPercent`, `size`, `valueDomain`) |
 | `Composed chart` `15803:17145` | `components/metrics` | `…/Chart components/Combo Chart` | `ComboChart` (`type`, `valueDomain`, `lineValueDomain`) |
-| `Sparkline` `15806:16542` | `components/sparkline` | `…/Chart components/Sparkline` | `Sparkline` (`trend`, `type`) |
+| `Sparkline` `15806:16542` | `components/sparkline` | `…/Chart components/Sparkline` | `Sparkline` (`trend`, `type`, `baseline`) |
 | `Bar chart` `15798:15774` | `components/metrics` | `…/Chart components/Bar Chart` | `BarChart` (`orientation`, `stacked`, `stackedPercent`, `palette` opt-in, `highlightIndex`, `valueDomain`) |
 | `Radar chart` `15833:24173` | `components/radar-chart` | `…/Chart components/Radar Chart` | `RadarChart` (`variant`, `size`) |
 | `Pie chart` `15805:16615` | `components/metrics` | `…/Chart components/Pie Chart` | `PieChart` (`type`, `size`, `centerValue`, `centerLabel`, `showLabels`) |
