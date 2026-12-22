@@ -1,0 +1,9 @@
+.scratch/
+.audit/
+
+# Pull request media. Upload screenshots with `gh pr create --attach` or
+# `gh pr edit --attach`, never commit them (AGENTS.md#screenshots-and-recordings).
+/pr-*/
+/docs/pr-assets/
+/captures/
+/outputs/
