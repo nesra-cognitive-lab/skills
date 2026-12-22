@@ -22,7 +22,7 @@ Inspect Linear before you draft an issue so you follow the current workspace rul
 - Match the prompt's language for the title and description body. Keep the template's exact Markdown headings intact.
 - Use the team the user names. If none is named, use the chosen project's team, or the user's only team. If none of these settles the team, ask.
 - When the user omits `priority`, infer it from impact and urgency.
-- When the user omits `project`, call `ListProjects` with `view: { type: "All" }`, consider only `Planned` or `In Progress` projects, and assign the best fit. Leave `project` unset if no project fits.
+- When the user omits `project`, call `ListProjects` with `view: { type: "All" }` and `filter: { status: { $is: ["Planned", "In Progress"] } }`, and assign the best fit. Leave `project` unset if no project fits.
 - Put reference URLs in Linear's `links` field, except put file or screenshot URLs on a `Bug`'s `Attachment:` line and research links under `## Resources` on a `Spike`.
 - Put dates in `dueDate`, not in the description.
 
